@@ -527,7 +527,7 @@ with top_cust:
         pick = st.radio("상담받을 법인", [x["name"] for x in experts], key="expert_pick", horizontal=True)
         chosen = next(x for x in experts if x["name"] == pick)
 
-        # 2) 상담 전달 자료: 계산 결과·준비 서류·추천 공고를 자동으로 묶는다 (1페이지 PDF)
+        # 2) 상담 전달 자료: 계산 결과·준비 서류·추천 공고를 자동으로 묶는다 (본문 1쪽 + 근거·출처 부록 1쪽)
         me_corp = get_company(edb, auth["id"])
         company = dict(name=me_corp["name"], email=me_corp["email"], phone=me_corp["phone"], industry=label.split(" ", 1)[1], sido=sido, founded=founded.isoformat(), is_sme=sme["is_sme"] and not sme_blank,
                        ep=int(ep), ec=int(ec), yp=int(yp), yc=int(yc))
@@ -535,7 +535,7 @@ with top_cust:
         preview = build_brief(BASIS, company, res, docs, out["items"])
         with st.expander("전달될 내용 미리보기", expanded=False):
             st.text(preview)
-        st.download_button("상담 전달 자료 PDF 내려받기", build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen),
+        st.download_button("상담 전달 자료 PDF 내려받기 (본문 1쪽 + 근거 부록 1쪽)", build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, evidence=evidence),
                            file_name="상담_전달_자료.pdf", mime="application/pdf")
 
         # 3) 상담 요청
@@ -560,7 +560,7 @@ with top_cust:
                 st.markdown("**앞으로의 진행**")
                 st.markdown("\n".join(f"{i}. {s_}" for i, s_ in enumerate(STEPS, 1)))
                 sent_pdf = build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, topic=topic, channel=channel,
-                                           memo=memo, receipt=no)
+                                           memo=memo, receipt=no, evidence=evidence)
                 add_request(edb, no, chosen["id"], topic, channel, memo, brief, sent_pdf, auth["id"], auth["name"])    # 그 전문가 계정의 '고객 상담 요청'에 나타남
                 st.download_button("접수한 상담 전달 자료 PDF 내려받기", sent_pdf,
                                    file_name=f"상담_전달_자료_{no}.pdf", mime="application/pdf")

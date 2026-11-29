@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from src.report.explain import build_facts, template_text
 from src.report.pdf import build_pdf
 
@@ -40,3 +42,23 @@ def test_brief_pdf_is_single_page_with_all_documents():
     pdf = build_brief_pdf("입력하신 값 기준 예시", co, res, required_documents(res), M, expert=load_experts()[0],
                           topic="둘 다", channel="화상", memo="일정 문의 " * 20, receipt="DEMO-ABC123")
     assert pdf[:4] == b"%PDF" and len(re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1
+
+
+def test_brief_pdf_with_evidence_adds_one_appendix_page_with_basis():
+    pypdf = pytest.importorskip("pypdf")
+    from io import BytesIO
+    from src.experts import load_experts
+    from src.report.docs import required_documents
+    from src.report.pdf import build_brief_pdf
+    from tests.test_evidence import _ev
+    res, ev = _ev()
+    co = dict(name="가상전자(주)", email="contact1@example.com", phone="010-0000-0001", industry="전자부품 제조업", sido="서울",
+              founded="2023-03-15", is_sme=True, ep=10, ec=13, yp=0, yc=2)
+    pdf = build_brief_pdf("입력하신 값 기준 예시", co, res, required_documents(res), M, expert=load_experts()[0],
+                          topic="둘 다", channel="화상", memo="일정 문의 " * 20, receipt="DEMO-ABC123", evidence=ev)
+    r = pypdf.PdfReader(BytesIO(pdf))
+    assert len(r.pages) == 2
+    p2 = r.pages[1].extract_text().replace("\n", "").replace(" ", "")
+    for must in ("계산과추천근거", "조세특례제한법제29조의8", "K-Startup", "수집"):
+        assert must in p2, must
+    assert "부록" in r.pages[0].extract_text().replace(" ", "")

@@ -181,14 +181,16 @@ def build_pdf(facts: dict, explanation: str, matches: list[dict], notes: list[st
 
 
 def build_brief_pdf(basis: str, company: dict, res: dict, docs: list[dict], matches: list[dict], expert: dict | None = None,
-                    topic: str | None = None, channel: str | None = None, memo: str = "", receipt: str | None = None) -> bytes:
-    """상담 전달 자료 1페이지 PDF. 리포트와 같은 모양이고, 금액은 규칙 엔진 결과(만원)를 원 단위로만 바꿔 옮긴다."""
+                    topic: str | None = None, channel: str | None = None, memo: str = "", receipt: str | None = None,
+                    evidence: dict | None = None) -> bytes:
+    """상담 전달 자료 PDF (본문 1쪽 + 근거·출처 부록 1쪽). 리포트와 같은 모양이고, 금액은 규칙 엔진 결과(만원)를 원 단위로만 바꿔 옮긴다.
+    evidence가 없으면(옛 호출) 부록 없이 1쪽만 만든다."""
     from src.money import man_to_won
     k = _Kit()
     st, table = k.st, k.table
     buf = BytesIO()
     doc = k.doc(buf, "상담 전달 자료")
-    sub = f"{basis} · 작성일 {date.today().isoformat()}" + (f" · 접수번호 {receipt}" if receipt else "") + f" · {DISCLAIMER}"
+    sub = f"{basis} · 작성일 {date.today().isoformat()}" + (f" · 접수번호 {receipt}" if receipt else "") + f" · {DISCLAIMER}" + (" 근거·출처는 2쪽 부록" if evidence else "")
     story = [k.head("세액공제 · 정부지원사업", _TITLE_BRIEF, sub), Spacer(1, 2 * mm),
              k.big("첫해 예상 감면액", man_to_won(res["total_first_year"])), Spacer(1, 2 * mm)]
     if expert:
@@ -220,5 +222,7 @@ def build_brief_pdf(basis: str, company: dict, res: dict, docs: list[dict], matc
         story += [Paragraph("4. 추천 정부지원사업 (상위 3건)", st(11)), Spacer(1, 1.5 * mm),
                   table([["공고"]] + [[m["title"][:70]] for m in matches[:3]], [178 * mm], size=8, pad=2), Spacer(1, 2 * mm)]
     story.append(k.foot(f"본 문서는 {DISCLAIMER} 실제 신청 서류와 요건은 전문가와 확인하세요."))
+    if evidence:
+        story += _appendix(k, matches, [], evidence)
     doc.build(story)
     return buf.getvalue()
