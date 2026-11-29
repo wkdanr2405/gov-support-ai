@@ -3,6 +3,7 @@
 - 세션(접속 1회)마다 따로 만들어지며 파일로 저장하지 않는다 (사용자 입력 저장 금지 규칙).
 - 전문가 등록 → 승인 대기 → 운영자 승인 → 추천 명단에 포함, 상담 요청 → 전문가의 '고객 상담 요청'이라는 흐름을 그대로 보여 주기 위한 것이다.
 """
+import json
 import re
 import sqlite3
 import threading
@@ -20,6 +21,9 @@ CREATE TABLE experts (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NUL
                       intro TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', seq INTEGER NOT NULL, origin TEXT NOT NULL DEFAULT 'signup');
 CREATE TABLE corporations (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, seq INTEGER NOT NULL, origin TEXT NOT NULL DEFAULT 'signup');
 CREATE TABLE expert_items (expert_id TEXT NOT NULL REFERENCES experts(id), kind TEXT NOT NULL, value TEXT NOT NULL);
+CREATE TABLE identities (owner_id TEXT PRIMARY KEY, role TEXT NOT NULL, mode TEXT NOT NULL, bizno_masked TEXT NOT NULL, rep_name TEXT NOT NULL,
+                         open_date TEXT NOT NULL, license_kind TEXT NOT NULL DEFAULT '', license_masked TEXT NOT NULL DEFAULT '',
+                         status TEXT NOT NULL, checks TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE requests (receipt TEXT PRIMARY KEY, expert_id TEXT NOT NULL REFERENCES experts(id), topic TEXT, channel TEXT,
                        memo TEXT, brief TEXT, pdf BLOB, client_id TEXT NOT NULL DEFAULT '', client_name TEXT NOT NULL DEFAULT '', seq INTEGER NOT NULL);
 """
@@ -107,15 +111,18 @@ def _validate(name: str, founded: int, staff: int, intro: str, specialties: list
 
 
 def register_expert(conn: sqlite3.Connection, name: str, kind: str, founded: int, staff: int, intro: str,
-                    specialties: list[str], channels: list[str], industries: list[str] | None = None) -> str:
-    """법인 등록 신청(승인 대기). 필수 항목이 비어 있으면 ValueError."""
+                    specialties: list[str], channels: list[str], industries: list[str] | None = None, ident: dict | None = None) -> str:
+    """법인 등록 신청(승인 대기). 필수 항목이 비어 있거나 신원 입력(ident)이 틀리면 ValueError."""
     _validate(name, founded, staff, intro, specialties, channels)
+    rec = _check_ident("expert", ident)
     if _name_taken(conn, "experts", name):
         raise ValueError("이미 쓰고 있는 법인명입니다. 계정은 법인명으로 구분하므로 다른 이름을 입력해 주세요.")
     n = conn.execute("SELECT COUNT(*) FROM experts").fetchone()[0] + 1
     id_ = f"exp-{n}"
     _insert(conn, dict(id=id_, name=name.strip(), kind=kind, founded=founded, staff=staff, intro=intro.strip(),
                        specialties=specialties, channels=channels, industries=industries or []), "pending")
+    if rec:
+        save_identity(conn, id_, "expert", rec)
     conn.commit()
     return id_
 
@@ -190,13 +197,16 @@ def _validate_company(conn: sqlite3.Connection, name: str, email: str, phone: st
         raise ValueError("시연용이므로 연락처는 가상 형식(예: 010-0000-0003)만 입력할 수 있습니다. 실제 연락처는 입력하지 마세요.")
 
 
-def register_company(conn: sqlite3.Connection, name: str, email: str, phone: str) -> str:
-    """기업 회원가입. 승인 없이 바로 계정이 만들어진다 (시연용). 실패하면 ValueError."""
+def register_company(conn: sqlite3.Connection, name: str, email: str, phone: str, ident: dict | None = None) -> str:
+    """기업 회원가입. 신원 확인(형식)을 통과하면 바로 계정이 만들어진다 (시연용). 실패하면 ValueError."""
     _validate_company(conn, name, email, phone)
+    rec = _check_ident("company", ident)
     n = conn.execute("SELECT COUNT(*) FROM corporations").fetchone()[0] + 1
     id_ = f"corp-{n}"
     seq = conn.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM corporations").fetchone()[0]
     conn.execute("INSERT INTO corporations VALUES (?,?,?,?,?,?)", (id_, name.strip(), email.strip().lower(), phone.strip(), seq, "signup"))
+    if rec:
+        save_identity(conn, id_, "company", rec)
     conn.commit()
     return id_
 
@@ -225,3 +235,29 @@ def list_companies(conn: sqlite3.Connection) -> list[dict]:
     """가입된 기업 전체 (운영자 화면 전용). origin: 'seed'(Claude가 만든 가상 기업) / 'signup'(회원가입으로 만든 계정)."""
     return [dict(id=r[0], name=r[1], email=r[2], phone=r[3], origin=r[4])
             for r in conn.execute("SELECT id, name, email, phone, origin FROM corporations ORDER BY seq")]
+
+
+# ---------- 가입 신원 확인 기록 (사업자번호는 가린 값만 저장) ----------
+def save_identity(conn: sqlite3.Connection, owner_id: str, role: str, record: dict) -> None:
+    conn.execute("INSERT OR REPLACE INTO identities VALUES (?,?,?,?,?,?,?,?,?,?)",
+                 (owner_id, role, record["mode"], record["bizno_masked"], record["rep_name"], record["open_date"], record["license_kind"],
+                  record["license_masked"], record["status"], json.dumps(record["checks"], ensure_ascii=False)))
+    conn.commit()
+
+
+def get_identity(conn: sqlite3.Connection, owner_id: str) -> dict | None:
+    r = conn.execute("SELECT mode, bizno_masked, rep_name, open_date, license_kind, license_masked, status, checks FROM identities WHERE owner_id = ?",
+                     (owner_id,)).fetchone()
+    return dict(mode=r[0], bizno_masked=r[1], rep_name=r[2], open_date=r[3], license_kind=r[4], license_masked=r[5], status=r[6],
+                checks=[tuple(x) for x in json.loads(r[7])]) if r else None
+
+
+def _check_ident(role: str, ident: dict | None) -> dict | None:
+    """가입 신원 입력(ident)을 점검한다. 통과하면 저장할 기록을, ident가 없으면 None(시연 데이터·옛 호출), 틀리면 ValueError."""
+    if ident is None:
+        return None
+    from src.verify import verify_identity
+    out = verify_identity(role, **ident)
+    if not out["ok"]:
+        raise ValueError(" ".join(out["errors"]))
+    return out["record"]

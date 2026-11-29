@@ -240,6 +240,9 @@ def test_corporation_signup_admin_approval_then_login():
     assert "auth" not in at.session_state and any("맞지 않습니다" in e.value for e in at.error)
     login_ui(at, "운영자", "admin-1")
     assert not at.exception and "기업 정보 입력" not in md(at) and "가온세무법인" in md(at)
+    btn(at, "법인 등록 확인 완료 · 승인").click().run()                         # 자격 확인란을 체크하지 않으면 승인되지 않는다
+    assert any("체크" in e.value for e in at.error)
+    next(c for c in at.checkbox if "자격 등록과 등록증을 확인" in c.label).check()
     btn(at, "법인 등록 확인 완료 · 승인").click().run()
     btn(at, "로그아웃").click().run()
     login_ui(at, "회계법인/세무법인", "exp-7")
