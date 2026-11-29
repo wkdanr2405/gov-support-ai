@@ -136,12 +136,6 @@ def render_register_form(edb) -> None:
 def render_login(edb) -> None:
     """로그인·회원가입 화면. 성공하면 st.session_state['auth']에 역할·아이디·이름을 넣고 다시 그린다.
     계정 목록은 보여 주지 않는다: 기업명·법인명을 직접 입력해야 한다."""
-    with st.container(border=True):
-        st.markdown("**가입 없이 바로 써 보기**")
-        st.caption("계산·공고 추천·해설·PDF 리포트를 가입 없이 직접 입력한 값으로 써 볼 수 있습니다. 입력값은 저장하지 않으며, 전문가 상담 요청만 가입이 필요합니다. 공개 주소이므로 실제 기업의 민감한 정보는 넣지 마세요.")
-        if st.button("가입 없이 직접 입력해 계산해 보기", key="guest_go"):
-            st.session_state["auth"] = {"role": ROLE_CORP, "id": None, "name": "게스트", "guest": True}
-            st.rerun()
     tab_in, tab_up = st.tabs(["로그인", "회원가입"])
     with tab_in:
         st.caption("로그인해야 서비스를 이용할 수 있습니다. 기업과 회계법인/세무법인은 서로의 화면과 정보를 볼 수 없고, 기업이 보낸 상담 요청만 법인에 전달됩니다.")

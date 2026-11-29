@@ -228,9 +228,8 @@ def do_logout():
 
 
 bar1, bar2 = st.columns([5, 1])
-GUEST = bool(auth.get("guest"))      # 가입 없이 직접 입력해 보는 손님: 계산·추천·해설·PDF만 쓰고, 어떤 것도 저장하지 않는다
-bar1.markdown("**게스트** · 가입 없이 직접 입력 중 (입력값은 저장되지 않습니다)" if GUEST else f"**{auth['name']}** · {auth['role']} 계정으로 로그인됨")
-bar2.button("나가기" if GUEST else "로그아웃", key="logout", on_click=do_logout)
+bar1.markdown(f"**{auth['name']}** · {auth['role']} 계정으로 로그인됨")
+bar2.button("로그아웃", key="logout", on_click=do_logout)
 if auth["role"] != ROLE_CORP:           # 전문가·운영자는 기업 입력·결과 화면 코드가 실행되기 전에 여기서 끝난다
     st.caption(VIRTUAL_NOTICE)
     if auth["role"] == ROLE_EXPERT:
@@ -238,8 +237,7 @@ if auth["role"] != ROLE_CORP:           # 전문가·운영자는 기업 입력�
     else:
         render_admin_home(edb)
     st.stop()
-if not GUEST:
-    render_company_profile(edb, auth)   # 기업 본인 프로필 (기업명·이메일·연락처)
+render_company_profile(edb, auth)       # 기업 본인 프로필 (기업명·이메일·연락처)
 top_cust = st.container()
 
 with top_cust:
@@ -508,87 +506,84 @@ with top_cust:
 
     # ---------- 전문가 연결 ----------
     with r_expert:
-        if GUEST:
-            st.info("전문가 연결과 상담 요청은 가입한 기업 계정으로만 할 수 있습니다. 지금 입력한 값은 저장하지 않았으니, 가입하려면 '나가기'를 누르고 회원가입을 해 주세요. (계산·공고 추천·해설·PDF 리포트는 게스트도 모두 쓸 수 있습니다.)")
-        else:
-            st.caption("표시된 전문가·법인명과 접수 결과는 모두 시연을 위해 지어낸 가상의 정보이며, 입력한 내용은 전송·저장되지 않습니다.")
-            with st.expander("개인정보 안내"):
-                st.write("· 실제 서비스라면 상담 연결을 위해 이름·연락처 같은 개인정보를 받게 됩니다. 이때 수집 목적, 항목, 보관 기간을 알리고 동의를 받아야 합니다.\n"
-                         "· 이 화면은 어떤 정보도 서버에 보내거나 저장하지 않습니다. 실제 이름·이메일·전화번호는 입력하지 마세요.\n"
-                         "· 상담은 세무 전문가가 하며, 이 서비스는 신고 대행·세액 확정·세무 자문을 하지 않습니다.")
+        st.caption("표시된 전문가·법인명과 접수 결과는 모두 시연을 위해 지어낸 가상의 정보이며, 입력한 내용은 전송·저장되지 않습니다.")
+        with st.expander("개인정보 안내"):
+            st.write("· 실제 서비스라면 상담 연결을 위해 이름·연락처 같은 개인정보를 받게 됩니다. 이때 수집 목적, 항목, 보관 기간을 알리고 동의를 받아야 합니다.\n"
+                     "· 이 화면은 어떤 정보도 서버에 보내거나 저장하지 않습니다. 실제 이름·이메일·전화번호는 입력하지 마세요.\n"
+                     "· 상담은 세무 전문가가 하며, 이 서비스는 신고 대행·세액 확정·세무 자문을 하지 않습니다.")
 
-            # 1) 전문가 고르기: 합계에 들어간 공제·감면과 분야가 겹치는 순서로 보여 준다
-            st.markdown("**1. 법인 고르기**")
-            in_total_ids = [c["id"] for c in res["credits"] if c["status"] == "computed" and c.get("in_total")]
-            experts = rank_experts(load_experts(edb), in_total_ids, ksic=labels[label])
-            st.caption(f"회계·세무법인 {len(experts)}곳 중 이번 결과의 분야·업종에 잘 맞는 순서입니다 (분야 10점 · 업종 2점, 같으면 명단 순서).")
-            for e_, col in zip(experts[:3], st.columns(3)):
-                with col, st.container(border=True):
-                    st.markdown(f"**{e_['name']}**")
-                    st.caption(f"{e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년")
-                    st.write(e_["intro"])
-                    st.caption("상담 방식: " + " · ".join(show_etc(e_["channels"])))
-                    st.markdown(f'<span class="{"ok" if e_["reasons"] else "na"}">' +
+        # 1) 전문가 고르기: 합계에 들어간 공제·감면과 분야가 겹치는 순서로 보여 준다
+        st.markdown("**1. 법인 고르기**")
+        in_total_ids = [c["id"] for c in res["credits"] if c["status"] == "computed" and c.get("in_total")]
+        experts = rank_experts(load_experts(edb), in_total_ids, ksic=labels[label])
+        st.caption(f"회계·세무법인 {len(experts)}곳 중 이번 결과의 분야·업종에 잘 맞는 순서입니다 (분야 10점 · 업종 2점, 같으면 명단 순서).")
+        for e_, col in zip(experts[:3], st.columns(3)):
+            with col, st.container(border=True):
+                st.markdown(f"**{e_['name']}**")
+                st.caption(f"{e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년")
+                st.write(e_["intro"])
+                st.caption("상담 방식: " + " · ".join(show_etc(e_["channels"])))
+                st.markdown(f'<span class="{"ok" if e_["reasons"] else "na"}">' +
+                            ("● 추천 이유: " + e_["reason_line"] if e_["reasons"] else "○ 이번 결과와 겹치는 항목 없음") + "</span>",
+                            unsafe_allow_html=True)
+        if len(experts) > 3:
+            with st.expander(f"나머지 법인 {len(experts) - 3}곳 보기"):
+                for e_ in experts[3:]:
+                    st.markdown(f"**{e_['name']}** · {e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년  \n"
+                                f"{e_['intro']}  \n"
+                                f"<span class=\"{'ok' if e_['reasons'] else 'na'}\">" +
                                 ("● 추천 이유: " + e_["reason_line"] if e_["reasons"] else "○ 이번 결과와 겹치는 항목 없음") + "</span>",
                                 unsafe_allow_html=True)
-            if len(experts) > 3:
-                with st.expander(f"나머지 법인 {len(experts) - 3}곳 보기"):
-                    for e_ in experts[3:]:
-                        st.markdown(f"**{e_['name']}** · {e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년  \n"
-                                    f"{e_['intro']}  \n"
-                                    f"<span class=\"{'ok' if e_['reasons'] else 'na'}\">" +
-                                    ("● 추천 이유: " + e_["reason_line"] if e_["reasons"] else "○ 이번 결과와 겹치는 항목 없음") + "</span>",
-                                    unsafe_allow_html=True)
-            pick = st.radio("상담받을 법인", [x["name"] for x in experts], key="expert_pick", horizontal=True)
-            chosen = next(x for x in experts if x["name"] == pick)
+        pick = st.radio("상담받을 법인", [x["name"] for x in experts], key="expert_pick", horizontal=True)
+        chosen = next(x for x in experts if x["name"] == pick)
 
-            # 2) 상담 전달 자료: 계산 결과·준비 서류·추천 공고를 자동으로 묶는다 (본문 1쪽 + 근거·출처 부록 1쪽)
-            me_corp = get_company(edb, auth["id"])
-            company = dict(name=me_corp["name"], email=me_corp["email"], phone=me_corp["phone"], industry=label.split(" ", 1)[1], sido=sido, founded=founded.isoformat(), is_sme=sme["is_sme"] and not sme_blank,
-                           ep=int(ep), ec=int(ec), yp=int(yp), yc=int(yc))
-            st.markdown("**2. 상담 전달 자료**")
-            preview = build_brief(BASIS, company, res, docs, out["items"])
-            with st.expander("전달될 내용 미리보기", expanded=False):
-                st.text(preview)
-            st.download_button("상담 전달 자료 PDF 내려받기 (본문 1쪽 + 근거 부록 1쪽)", build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, evidence=evidence),
-                               file_name="상담_전달_자료.pdf", mime="application/pdf")
+        # 2) 상담 전달 자료: 계산 결과·준비 서류·추천 공고를 자동으로 묶는다 (본문 1쪽 + 근거·출처 부록 1쪽)
+        me_corp = get_company(edb, auth["id"])
+        company = dict(name=me_corp["name"], email=me_corp["email"], phone=me_corp["phone"], industry=label.split(" ", 1)[1], sido=sido, founded=founded.isoformat(), is_sme=sme["is_sme"] and not sme_blank,
+                       ep=int(ep), ec=int(ec), yp=int(yp), yc=int(yc))
+        st.markdown("**2. 상담 전달 자료**")
+        preview = build_brief(BASIS, company, res, docs, out["items"])
+        with st.expander("전달될 내용 미리보기", expanded=False):
+            st.text(preview)
+        st.download_button("상담 전달 자료 PDF 내려받기 (본문 1쪽 + 근거 부록 1쪽)", build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, evidence=evidence),
+                           file_name="상담_전달_자료.pdf", mime="application/pdf")
 
-            # 3) 상담 요청
-            st.markdown("**3. 상담 요청**")
-            with st.form("expert_form"):
-                st.caption(f"법인에 전달되는 연락처: {me_corp['email']} · {me_corp['phone']} (위쪽 '내 기업 프로필'에서 고칠 수 있습니다)")
-                g1, g2 = st.columns(2)
-                topic = g1.selectbox("상담 희망 분야", ["세액공제 예상액 검토", "정부지원사업 신청 준비", "둘 다", "기타 (추가로 전할 말에 적어 주세요)"])
-                channel = g2.selectbox("희망 상담 방식", chosen["channels"], format_func=lambda x: show_etc([x])[0])
-                memo = st.text_area("추가로 전할 말", placeholder="궁금한 점이나 원하는 일정을 적어 주세요", height=80)
-                agree = st.checkbox("개인정보 안내를 읽고 이해했습니다")
-                sent = st.form_submit_button("상담 요청 보내기")
-            if sent:
-                if not agree:
-                    st.error("개인정보 안내 확인에 체크해 주세요.")
-                else:
-                    brief = build_brief(BASIS, company, res, docs, out["items"], topic=topic, memo=memo)
-                    no = receipt_no(brief)
-                    st.success("상담 요청이 접수되었습니다.")
-                    st.write(f"**접수번호:** {no}  \n**상담 법인:** {chosen['name']} ({chosen['kind']})  \n"
-                             f"**상담 분야:** {topic} · **방식:** {channel}")
-                    st.markdown("**앞으로의 진행**")
-                    st.markdown("\n".join(f"{i}. {s_}" for i, s_ in enumerate(STEPS, 1)))
-                    sent_pdf = build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, topic=topic, channel=channel,
-                                               memo=memo, receipt=no, evidence=evidence)
-                    add_request(edb, no, chosen["id"], topic, channel, memo, brief, sent_pdf, auth["id"], auth["name"])    # 그 전문가 계정의 '고객 상담 요청'에 나타남
-                    st.download_button("접수한 상담 전달 자료 PDF 내려받기", sent_pdf,
-                                       file_name=f"상담_전달_자료_{no}.pdf", mime="application/pdf")
-                    st.caption("이 요청은 선택한 전문가 계정의 '고객 상담 요청'에만 전달됩니다 (로그아웃 후 그 전문가로 로그인하면 볼 수 있습니다).")
-                    st.caption("신청·신고는 전문가와 상의해 진행하세요.")
+        # 3) 상담 요청
+        st.markdown("**3. 상담 요청**")
+        with st.form("expert_form"):
+            st.caption(f"법인에 전달되는 연락처: {me_corp['email']} · {me_corp['phone']} (위쪽 '내 기업 프로필'에서 고칠 수 있습니다)")
+            g1, g2 = st.columns(2)
+            topic = g1.selectbox("상담 희망 분야", ["세액공제 예상액 검토", "정부지원사업 신청 준비", "둘 다", "기타 (추가로 전할 말에 적어 주세요)"])
+            channel = g2.selectbox("희망 상담 방식", chosen["channels"], format_func=lambda x: show_etc([x])[0])
+            memo = st.text_area("추가로 전할 말", placeholder="궁금한 점이나 원하는 일정을 적어 주세요", height=80)
+            agree = st.checkbox("개인정보 안내를 읽고 이해했습니다")
+            sent = st.form_submit_button("상담 요청 보내기")
+        if sent:
+            if not agree:
+                st.error("개인정보 안내 확인에 체크해 주세요.")
+            else:
+                brief = build_brief(BASIS, company, res, docs, out["items"], topic=topic, memo=memo)
+                no = receipt_no(brief)
+                st.success("상담 요청이 접수되었습니다.")
+                st.write(f"**접수번호:** {no}  \n**상담 법인:** {chosen['name']} ({chosen['kind']})  \n"
+                         f"**상담 분야:** {topic} · **방식:** {channel}")
+                st.markdown("**앞으로의 진행**")
+                st.markdown("\n".join(f"{i}. {s_}" for i, s_ in enumerate(STEPS, 1)))
+                sent_pdf = build_brief_pdf(BASIS, company, res, docs, out["items"], expert=chosen, topic=topic, channel=channel,
+                                           memo=memo, receipt=no, evidence=evidence)
+                add_request(edb, no, chosen["id"], topic, channel, memo, brief, sent_pdf, auth["id"], auth["name"])    # 그 전문가 계정의 '고객 상담 요청'에 나타남
+                st.download_button("접수한 상담 전달 자료 PDF 내려받기", sent_pdf,
+                                   file_name=f"상담_전달_자료_{no}.pdf", mime="application/pdf")
+                st.caption("이 요청은 선택한 전문가 계정의 '고객 상담 요청'에만 전달됩니다 (로그아웃 후 그 전문가로 로그인하면 볼 수 있습니다).")
+                st.caption("신청·신고는 전문가와 상의해 진행하세요.")
 
-            # 4) 내가 보낸 상담 요청 (이 기업 계정이 보낸 것만 보인다)
-            st.markdown("**4. 내가 보낸 상담 요청**")
-            mine = list_requests_by_client(edb, auth["id"])
-            if not mine:
-                st.caption("아직 보낸 상담 요청이 없습니다.")
-            for rq in mine:
-                st.write(f"· {rq['receipt']} · {rq['topic']} · {rq['channel']} · 요청 전달 법인: {next((e['name'] for e in load_experts(edb) if e['id'] == rq['expert_id']), rq['expert_id'])}")
+        # 4) 내가 보낸 상담 요청 (이 기업 계정이 보낸 것만 보인다)
+        st.markdown("**4. 내가 보낸 상담 요청**")
+        mine = list_requests_by_client(edb, auth["id"])
+        if not mine:
+            st.caption("아직 보낸 상담 요청이 없습니다.")
+        for rq in mine:
+            st.write(f"· {rq['receipt']} · {rq['topic']} · {rq['channel']} · 요청 전달 법인: {next((e['name'] for e in load_experts(edb) if e['id'] == rq['expert_id']), rq['expert_id'])}")
 
     # ---------- 맨 위 결과 요약 (위에서 만들어 둔 자리에 채운다) ----------
     with summary:

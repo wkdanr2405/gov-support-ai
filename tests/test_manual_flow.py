@@ -103,57 +103,17 @@ def test_recommendation_changes_with_region_and_industry():
     assert titles(a) != titles(b)
 
 
-# ---------- 가입 없이 직접 입력 (게스트) ----------
-def _guest():
+def test_login_screen_has_no_guest_path_and_login_is_required():
+    """가입 없이 쓰는 길은 없다: 로그인 전에는 입력 화면이 열리지 않고, 로그인한 기업 계정이 '직접 입력' 방식으로 실제 값을 넣는다."""
     from tests.test_app import fresh
     at = fresh()
-    next(b for b in at.button if b.label == "가입 없이 직접 입력해 계산해 보기").click().run()
-    assert not at.exception
-    return at
+    assert not any("가입 없이" in b.label for b in at.button) and "기업 정보 입력" not in md(at)
+    assert [t.label for t in at.tabs][:2] == ["로그인", "회원가입"]
 
 
-def test_guest_can_enter_from_login_screen_without_account():
-    at = _guest()
-    assert at.session_state["auth"]["guest"] is True
-    assert any("게스트" in str(m.value) for m in at.markdown)
-    assert at.radio(key="mode").value == "직접 입력"
-
-
-def test_guest_typed_values_give_hand_computed_amount():
-    at = _guest()
-    for k, v in dict(founded=OLD, rev="5,000,000,000", assets="4,000,000,000", sido="서울", ep=10, ec=13, yp=0, yc=2).items():
-        put(at, k, v)
-    at.run()
-    assert total_won(at) == 18_000_000                                  # 케이스 A와 같은 값
-
-
-def test_guest_gets_recommendations_report_and_pdf_but_not_expert_request():
-    at = _guest()
-    assert any(m.label == "추천 공고" for m in at.metric)
-    next(b for b in at.button if b.label == "해설 만들기").click().run()          # 게스트도 해설·PDF를 만들 수 있다
-    assert not at.exception
-    assert any("PDF 내려받기" in str(getattr(e, "proto", "")) for e in at.get("download_button"))
-    assert any("가입한 기업 계정으로만" in str(i.value) for i in at.info)
-    assert not any(b.label == "상담 요청 보내기" for b in at.button)
-
-
-def test_guest_leaves_nothing_in_shared_db():
-    from src.experts.db import list_requests_by_client
-    at = _guest()
-    edb = at.session_state["expert_db"]
-    before = list_requests_by_client(edb, None)
-    for k, v in dict(sido="서울", ep=10, ec=13, yp=0, yc=2).items():
-        put(at, k, v)
-    at.run()
-    assert list_requests_by_client(edb, None) == before == []
-
-
-def test_guest_exit_returns_to_login_and_clears_inputs():
-    at = _guest()
-    put(at, "ep", 10)
-    at.run()
-    next(b for b in at.button if b.label == "나가기").click().run()
-    assert "auth" not in at.session_state and any(b.label == "가입 없이 직접 입력해 계산해 보기" for b in at.button)
+def test_logged_in_company_types_own_values_in_manual_mode():
+    at = run()
+    assert at.session_state["auth"]["role"] == "기업" and at.radio(key="mode").value == "직접 입력"
 
 
 def test_zero_candidates_shows_plain_guidance():
