@@ -138,7 +138,7 @@ def render_login(edb) -> None:
     계정 목록은 보여 주지 않는다: 기업명·법인명을 직접 입력해야 한다."""
     tab_in, tab_up = st.tabs(["로그인", "회원가입"])
     with tab_in:
-        st.caption("로그인해야 서비스를 이용할 수 있습니다. 기업과 회계법인/세무법인은 서로의 화면과 정보를 볼 수 없고, 기업이 보낸 상담 요청만 법인에 전달됩니다.")
+        st.caption("로그인해야 서비스를 이용할 수 있습니다.")
         role = st.radio("로그인 유형", ROLES, key="login_role", horizontal=True)
         with st.form("login_form"):
             acc = st.text_input("계정 (기업명 · 법인명)", key="login_acc", placeholder={ROLE_CORP: "기업명을 입력하세요", ROLE_EXPERT: "법인명을 입력하세요"}.get(role, "운영자"))
