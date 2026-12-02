@@ -27,7 +27,7 @@ from src.tax_engine.regions import classify, sigungu_options
 from src.matching import Embedder, build_profile, match
 from src.money import fmt_won, kor_unit, man_to_won, parse_won, won_text, won_to_eok, won_to_man
 from src.auth import ROLE_CORP, ROLE_EXPERT
-from src.ui_pro import VIRTUAL_NOTICE, render_admin_home, render_company_profile, render_expert_home, render_login
+from src.ui_pro import render_admin_home, render_company_profile, render_expert_home, render_login
 from src.experts import STEPS, build_brief, load_experts, rank_experts, receipt_no, show_etc
 from src.experts.db import add_request, get_company, list_requests_by_client, new_db
 from src.report.docs import NOTICE as DOCS_NOTICE, required_documents
@@ -236,10 +236,9 @@ def do_logout():
 
 
 bar1, bar2 = st.columns([5, 1])
-bar1.markdown(f"**{auth['name']}** · {auth['role']} 계정으로 로그인됨")
+bar1.markdown(f"**{auth['name']}**")
 bar2.button("로그아웃", key="logout", on_click=do_logout)
 if auth["role"] != ROLE_CORP:           # 전문가·운영자는 기업 입력·결과 화면 코드가 실행되기 전에 여기서 끝난다
-    st.caption(VIRTUAL_NOTICE)
     if auth["role"] == ROLE_EXPERT:
         render_expert_home(edb, auth)
     else:
@@ -254,10 +253,7 @@ with top_cust:
     st.markdown("##### 기업 정보 입력")
     st.radio("입력 방식", [MODE_MANUAL, MODE_DEMO], key="mode", horizontal=True, on_change=apply_mode)
     BASIS = "가상 기업 기준 예시" if st.session_state["mode"] == MODE_DEMO else "입력하신 값 기준 예시"
-    if st.session_state["mode"] == MODE_MANUAL:
-        st.caption("입력한 내용은 저장하지 않고 이 화면에서만 계산합니다. 공개 주소이므로 실제 기업의 민감한 정보는 넣지 마세요.")
     if st.session_state["mode"] == MODE_DEMO:
-        st.caption("가상 기업 5곳 중에서 고르면 아래 입력칸이 한 번에 채워집니다. 직접 값을 고쳐도 됩니다.")
         st.selectbox("가상 기업", list(PRESETS), key="preset", on_change=apply_preset)
     tab_a, tab_b, tab_c, tab_d = st.tabs(["기업 정보", "인력 · 연구개발비", "재해손실 (선택)", "법인세 감면 (선택)"])
     with tab_a:
@@ -472,7 +468,6 @@ with top_cust:
 
     # ---------- 해설·PDF ----------
     with r_report:
-        st.caption("숫자는 규칙 엔진이 계산한 값만 쓰고, 해설 문장은 AI(Claude)가 씁니다. API 키가 없거나 검증에 실패하면 기본 문장을 씁니다.")
         facts = build_facts(label.split(" ", 1)[1], inp, res, out["items"], sido)
         docs = required_documents(res)
         with st.expander("신청·신고 때 준비할 서류 (참고)", expanded=True):
