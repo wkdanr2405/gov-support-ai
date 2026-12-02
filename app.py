@@ -53,13 +53,17 @@ st.markdown("""<style>
 .stApp button, .stApp input, .stApp textarea, .stApp [data-baseweb="select"] {
   font-family: Inter, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif; font-feature-settings: "ss03";}
 .block-container {padding-top: 1.5rem; max-width: 1120px;}
-/* 맨 위 띠: 순수 검정, 얇은(300) 큰 제목, 흰 글자 */
-.hero {background: var(--night); color: #fff; padding: 56px 40px 44px; margin-bottom: 24px; border-radius: 12px;}
-.hero .kicker {font-size: 0.75rem; font-weight: 400; letter-spacing: 0.06em; color: var(--shade40); margin-bottom: 16px;}
-.hero h1 {color:#fff !important; font-family: "Do Hyeon", "Noto Sans KR", sans-serif !important; font-size: clamp(1.5rem, 5.6vw, 3.4rem) !important; font-weight: 400 !important;
-  line-height: 1.1 !important; letter-spacing: 0; margin: 0 0 20px 0; padding: 0; white-space: nowrap;}
-.hero .sub {font-size: 1rem; font-weight: 400; color: var(--shade40); line-height: 1.6; text-wrap: balance; word-break: keep-all;}
-@media (max-width: 640px) {.hero {padding: 32px 22px 26px;} .hero h1 {font-size: 1.5rem !important;}}
+/* 맨 위 간판(12/2 시안 5): 민트 면 + 3단계 카드. 민트는 채움색으로만 쓰고 글자는 검정·짙은 초록 */
+.hero {background: var(--pistachio); color: #111; padding: 48px 40px 36px; margin-bottom: 24px; border-radius: 12px;}
+.hero .kicker {font-size: 0.8rem; font-weight: 500; letter-spacing: 0.06em; color: #2f4f3c; margin-bottom: 14px;}
+.hero h1 {color:#111 !important; font-family: "Do Hyeon", "Noto Sans KR", sans-serif !important; font-size: clamp(1.6rem, 5.6vw, 3.2rem) !important; font-weight: 400 !important;
+  line-height: 1.15 !important; letter-spacing: 0; margin: 0 0 14px 0; padding: 0; word-break: keep-all;}
+.hero .sub {font-size: 1rem; font-weight: 400; color: #2f4f3c; line-height: 1.6; text-wrap: balance; word-break: keep-all;}
+.hero .steps {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 22px;}
+.hero .step {background: #fff; border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; color: #111;}
+.hero .step b {display: block; font-family: "Do Hyeon", "Noto Sans KR", sans-serif; font-weight: 400; font-size: 1.6rem; color: #007d48; line-height: 1.2;}
+.hero .note {font-size: 0.75rem; color: #2f4f3c; margin-top: 18px;}
+@media (max-width: 640px) {.hero {padding: 28px 20px 22px;} .hero h1 {font-size: 1.6rem !important;}}
 h5 {font-size: 1.5rem !important; font-weight: 500 !important; letter-spacing: 0.01em; margin-top: 40px !important;}
 /* 카드: 흰색 면, 모서리 12px, 연한 선, 작은 그림자를 겹친 은은한 테두리 효과 */
 [data-testid="stVerticalBlockBorderWrapper"] {background: var(--white); border: 1px solid var(--edge) !important; border-radius: 12px !important;
@@ -106,8 +110,12 @@ h5 {font-size: 1.5rem !important; font-weight: 500 !important; letter-spacing: 0
 </style>""", unsafe_allow_html=True)
 st.markdown(
     '<div class="hero"><div class="kicker">세액공제 · 정부지원사업</div>'
-    '<h1>AI 정부지원금 &amp; 세액공제</h1>'
-    '<div class="sub">기업 정보를 넣으면 ① 세액공제·감면 예상액 ② 맞는 정부지원사업 ③ 1페이지 리포트를 만들어 줍니다.</div></div>',
+    '<h1>입력하면, 나머지는 자동으로</h1>'
+    '<div class="sub">세액공제 계산부터 지원사업 추천, 근거 리포트까지 한 번에.</div>'
+    '<div class="steps"><div class="step"><b>01</b>기업 정보 넣기</div>'
+    '<div class="step"><b>02</b>감면 예상액 계산</div>'
+    '<div class="step"><b>03</b>지원사업 추천·PDF</div></div>'
+    '<div class="note">참고용 예상치이며 최종 판단은 세무 전문가가 합니다.</div></div>',
     unsafe_allow_html=True)
 
 won = won_text   # 엔진 결과(만원)를 화면에는 원 단위로 보여 준다
