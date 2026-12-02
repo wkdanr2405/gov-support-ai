@@ -53,14 +53,14 @@ st.markdown("""<style>
 .stApp button, .stApp input, .stApp textarea, .stApp [data-baseweb="select"] {
   font-family: Inter, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif; font-feature-settings: "ss03";}
 .block-container {padding-top: 1.5rem; max-width: 1120px;}
-/* 맨 위 간판(12/2 시안 5): 민트 면 + 3단계 카드. 민트는 채움색으로만 쓰고 글자는 검정·짙은 초록 */
-.hero {background: var(--pistachio); color: #111; padding: 48px 40px 36px; margin-bottom: 24px; border-radius: 12px;}
+/* 맨 위 간판(12/2 시안 5 + 테두리 C+E): 민트 면 + 검은 선 2px·그림자 + 3단계 카드(검은 선 1px). 민트는 채움색으로만 쓰고 글자는 검정·짙은 초록 */
+.hero {background: var(--pistachio); color: #111; padding: 48px 40px 36px; margin: 0 6px 30px 0; border-radius: 12px; border: 2px solid #000; box-shadow: 6px 6px 0 #000;}
 .hero .kicker {font-size: 0.8rem; font-weight: 500; letter-spacing: 0.06em; color: #2f4f3c; margin-bottom: 14px;}
 .hero h1 {color:#111 !important; font-family: "Do Hyeon", "Noto Sans KR", sans-serif !important; font-size: clamp(1.6rem, 5.6vw, 3.2rem) !important; font-weight: 400 !important;
   line-height: 1.15 !important; letter-spacing: 0; margin: 0 0 14px 0; padding: 0; word-break: keep-all;}
 .hero .sub {font-size: 1rem; font-weight: 400; color: #2f4f3c; line-height: 1.6; text-wrap: balance; word-break: keep-all;}
 .hero .steps {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 22px;}
-.hero .step {background: #fff; border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; color: #111;}
+.hero .step {background: #fff; border: 1px solid #000; border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; color: #111;}
 .hero .step b {display: block; font-family: "Do Hyeon", "Noto Sans KR", sans-serif; font-weight: 400; font-size: 1.6rem; color: #007d48; line-height: 1.2;}
 .hero .note {font-size: 0.75rem; color: #2f4f3c; margin-top: 18px;}
 @media (max-width: 640px) {.hero {padding: 28px 20px 22px;} .hero h1 {font-size: 1.6rem !important;}}
