@@ -56,6 +56,7 @@ pytest                              테스트
 ```
 
 ## 문서 지도
+- `README.md` 서비스 소개(교수님이 처음 보는 글: 마감일·개발 메모는 넣지 않는다) / `docs/00-dev-guide.md` 개발·실행 메모와 마감
 - `docs/01-prd.md` 무엇을 만드는가 (발표 덱 기준 기능·화면)
 - `docs/02-architecture.md` 구조와 모듈 간 데이터 형식
 - `docs/03-schedule.md` 6주 일정과 체크리스트
