@@ -142,7 +142,7 @@ def render_login(edb) -> None:
         role = st.radio("로그인 유형", ROLES, key="login_role", horizontal=True)
         with st.form("login_form"):
             acc = st.text_input("계정 (기업명 · 법인명)", key="login_acc", placeholder={ROLE_CORP: "기업명을 입력하세요", ROLE_EXPERT: "법인명을 입력하세요"}.get(role, "운영자"))
-            pw = st.text_input("비밀번호", type="password", key="login_pw", placeholder="시연용 비밀번호")
+            pw = st.text_input("비밀번호", type="password", key="login_pw", placeholder="비밀번호")
             go = st.form_submit_button("로그인")
         st.caption(f"{DEMO_HINT}. 모든 계정의 비밀번호는 {DEMO_PASSWORD} 입니다.")
         if go:
