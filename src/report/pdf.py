@@ -12,7 +12,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .docs import NOTICE
-from .explain import DISCLAIMER
+from .explain import NOTICE as FULL_NOTICE
 
 FONTS = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 FONT = FONTS / "NanumGothic-Regular.ttf"          # 한글 본문
@@ -93,7 +93,7 @@ def _appendix(k: "_Kit", matches: list[dict], notes: list[str], ev: dict | None)
     MU = colors.HexColor(MUTE)
     ev = ev or {"tax_rows": [], "match_rows": match_rows(matches), "data_status": [], "excluded": {}, "scored": 0, "input_rows": []}
     story = [PageBreak(), k.head("부록", '<font name="Display">계산과 추천 근거, 출처</font>',
-                                  f"작성일 {date.today().isoformat()} · {DISCLAIMER}"), Spacer(1, 3 * mm)]
+                                  f"작성일 {date.today().isoformat()}"), Spacer(1, 3 * mm)]
     if ev["tax_rows"]:
         story += [Paragraph("A. 세액공제·감면 계산 근거", st(11)), Spacer(1, 1.5 * mm),
                   table([["항목", "적용 조문", "계산 방식", "이번 결과", "확인 상태"]]
@@ -132,7 +132,7 @@ def _appendix(k: "_Kit", matches: list[dict], notes: list[str], ev: dict | None)
               Paragraph("· " + "<br/>· ".join(_esc(x) for x in (
         "공고는 수집일 기준 저장본입니다. 수집 이후 마감·수정된 공고는 반영되지 않았을 수 있으니 신청 전 원문 링크에서 마감과 자격을 확인하세요.",
         "추천 점수는 키워드·의미 유사도를 섞은 상대값으로 추천 순서를 정하는 데만 쓰며, 신청 자격 판정이 아닙니다.",
-        "법령 수치의 출처 조문과 확인일은 data/tax_params 파일에 기록되어 있습니다.") + tuple(notes[:2])), st(7, 10.5, textColor=MU))]
+        "법령 수치의 출처 조문과 확인일은 data/tax_params 파일에 기록되어 있습니다.", FULL_NOTICE) + tuple(notes[:1])), st(7, 10.5, textColor=MU))]
     return story
 
 
@@ -143,7 +143,7 @@ def build_pdf(facts: dict, explanation: str, matches: list[dict], notes: list[st
     buf = BytesIO()
     doc = k.doc(buf, "세액공제·정부지원사업 추천 리포트")
     c = facts["세액공제(원)"]
-    story = [k.head("세액공제 · 정부지원사업", _TITLE_REPORT, f"{basis} · 작성일 {date.today().isoformat()} · {DISCLAIMER} 근거·출처는 2쪽 부록"),
+    story = [k.head("세액공제 · 정부지원사업", _TITLE_REPORT, f"{basis} · 작성일 {date.today().isoformat()} · 근거·출처는 2쪽 부록"),
              Spacer(1, 2 * mm), k.big("첫해 예상 감면액", c["첫해 합계"]), Spacer(1, 3 * mm)]
 
     story += [Paragraph("1. 기업 조건", st(11)), Spacer(1, 1.5 * mm),
@@ -174,7 +174,7 @@ def build_pdf(facts: dict, explanation: str, matches: list[dict], notes: list[st
     for para in explanation.split("\n"):
         if para.strip():
             story.append(Paragraph(_esc(para), st(9, 13.5)))
-    story += [Spacer(1, 3 * mm), k.foot(f"본 문서는 {DISCLAIMER} 공고 신청 자격과 마감은 반드시 원문 공고에서 확인하세요.")]
+    story += [Spacer(1, 3 * mm), k.foot(f"{FULL_NOTICE} 공고 신청 자격과 마감은 반드시 원문 공고에서 확인하세요.")]
     story += _appendix(k, matches, notes, evidence)
     doc.build(story)
     return buf.getvalue()
@@ -190,7 +190,7 @@ def build_brief_pdf(basis: str, company: dict, res: dict, docs: list[dict], matc
     st, table = k.st, k.table
     buf = BytesIO()
     doc = k.doc(buf, "상담 전달 자료")
-    sub = f"{basis} · 작성일 {date.today().isoformat()}" + (f" · 접수번호 {receipt}" if receipt else "") + f" · {DISCLAIMER}" + (" 근거·출처는 2쪽 부록" if evidence else "")
+    sub = f"{basis} · 작성일 {date.today().isoformat()}" + (f" · 접수번호 {receipt}" if receipt else "") + (" 근거·출처는 2쪽 부록" if evidence else "")
     story = [k.head("세액공제 · 정부지원사업", _TITLE_BRIEF, sub), Spacer(1, 2 * mm),
              k.big("첫해 예상 감면액", man_to_won(res["total_first_year"])), Spacer(1, 2 * mm)]
     if expert:
@@ -221,7 +221,7 @@ def build_brief_pdf(basis: str, company: dict, res: dict, docs: list[dict], matc
     if matches:
         story += [Paragraph("4. 추천 정부지원사업 (상위 3건)", st(11)), Spacer(1, 1.5 * mm),
                   table([["공고"]] + [[m["title"][:70]] for m in matches[:3]], [178 * mm], size=8, pad=2), Spacer(1, 2 * mm)]
-    story.append(k.foot(f"본 문서는 {DISCLAIMER} 실제 신청 서류와 요건은 전문가와 확인하세요."))
+    story.append(k.foot(f"{FULL_NOTICE} 실제 신청 서류와 요건은 전문가와 확인하세요."))
     if evidence:
         story += _appendix(k, matches, [], evidence)
     doc.build(story)

@@ -32,7 +32,7 @@ from src.experts import STEPS, build_brief, load_experts, rank_experts, receipt_
 from src.experts.db import add_request, get_company, list_requests_by_client, new_db
 from src.report.docs import NOTICE as DOCS_NOTICE, required_documents
 from src.report.evidence import build_evidence
-from src.report.explain import build_facts, explain
+from src.report.explain import NOTICE, build_facts, explain
 from src.report.pdf import build_brief_pdf, build_pdf
 
 from src.tax_engine import calculate, industry_list, judge_sme, scenario
@@ -278,6 +278,12 @@ with top_cust:
             rnd_prev_w = money_input("직전 과세연도 지출액 (원)", "rp")
             known = st.checkbox("직전 4년 연평균을 알고 있음", key="known")
             avg4_w = money_input("직전 4년 연평균 (원)", "avg4", disabled=not known)
+        st.caption("**연구·인력개발비에 넣을 수 있는 지출 (조세특례제한법 시행령 별표 6 요약)**  \n"
+                   "· 자체 연구개발: 연구소·전담부서 소속 연구 직원의 인건비, 연구용 견본품·부품·원재료·시약류 구입비, 연구·시험용 시설 임차비, 클라우드 이용비, 인공지능 학습용 데이터 구매비  \n"
+                   "· 위탁·공동 연구개발: 대학·연구기관 등에 연구개발용역을 맡기는 데 쓴 비용 (다시 맡긴 재위탁 비용은 제외)  \n"
+                   "· 인력개발: 소속 직원의 교육·훈련비 등  \n"
+                   "· 넣지 않는 지출: 연구와 관계없는 행정 직원의 인건비, 전사적 자원관리(ERP)·판매시점관리(POS) 같은 일반 사업운영 시설 비용  \n"
+                   "정확한 범위와 증빙 요건은 별표 6 원문(2026-02-27 개정본)을 확인하세요.")
         with st.expander("청년 등 근로자는 누구인가요?"):
             st.write("만 15~34세(병역 이행 시 최대 6년을 뺀 나이), 장애인, 계약일 현재 60세 이상, 경력단절근로자, "
                      "북한이탈주민입니다. 근로계약 체결 당시 34세 이하면 이후 일정 기간 청년으로 봅니다. "
@@ -388,19 +394,18 @@ with top_cust:
         if res["overlap_note"]:
             st.info(res["overlap_note"])
 
-        with st.expander("통합고용세액공제 연차별 금액 · 청년을 더 채용하면?"):
-            inc = res["increases"]
-            st.write(f"늘어난 인원: 청년 등 **{inc['youth']}명**, 청년 외 **{inc['other']}명**")
-            st.dataframe(pd.DataFrame({"구분": ["통합고용세액공제"], **{f"{i+1}차연도": [won(v)] for i, v in enumerate(res["employment_by_year"])}}),
-                         hide_index=True, width="stretch")
-            sc = scenario(inp)
-            df = pd.DataFrame({f"{r['extra_youth']}명 추가": r["employment_by_year"] for r in sc}, index=["1차연도", "2차연도", "3차연도"]).T * 10 ** 4
-            st.bar_chart(df)
-            st.caption("단위: 원. 막대는 청년을 더 채용했을 때 연차별 공제액입니다.")
-        with st.expander("계산 가정과 한계"):
-            for n in res["notes"]:
-                st.write("· " + n)
+        st.markdown("##### 통합고용세액공제 연차별 금액 · 청년을 더 채용하면?")
+        inc = res["increases"]
+        st.write(f"늘어난 인원: 청년 등 **{inc['youth']}명**, 청년 외 **{inc['other']}명**")
+        st.dataframe(pd.DataFrame({"구분": ["통합고용세액공제"], **{f"{i+1}차연도": [won(v)] for i, v in enumerate(res["employment_by_year"])}}),
+                     hide_index=True, width="stretch")
+        sc = scenario(inp)
+        df = pd.DataFrame({f"{r['extra_youth']}명 추가": r["employment_by_year"] for r in sc}, index=["1차연도", "2차연도", "3차연도"]).T * 10 ** 4
+        st.bar_chart(df)
+        st.caption("단위: 원. 막대는 청년을 더 채용했을 때 연차별 공제액입니다.")
         st.caption(f"{BASIS}입니다. '첫해 예상 감면액'은 금액이 계산되고 중복 적용 배제에서 제외되지 않은 항목의 합이며, 최저한세는 반영하지 않았습니다. {DISCLAIMER}")
+        for n in res["notes"]:
+            st.caption("· " + n)
 
     # ---------- 지원사업 추천 ----------
     TOP_N, PAGE_SIZE = 10, 4      # 추천 10건을 한 화면에 4건씩 쪽을 넘겨 보여 준다
@@ -505,11 +510,10 @@ with top_cust:
             st.download_button("PDF 내려받기 (본문 1쪽 + 근거 부록 1쪽)", pdf, file_name="세액공제_지원사업_추천_리포트.pdf", mime="application/pdf")
         elif ex:
             st.info("입력이 바뀌었습니다. '해설 만들기'를 다시 눌러 주세요.")
-        st.warning(f"{DISCLAIMER} 신고 대행·세액 확정·세무 자문이 아닙니다.")
+        st.warning(NOTICE)
 
     # ---------- 전문가 연결 ----------
     with r_expert:
-        st.caption("표시된 전문가·법인명과 접수 결과는 모두 시연을 위해 지어낸 가상의 정보이며, 입력한 내용은 전송·저장되지 않습니다.")
         with st.expander("개인정보 안내"):
             st.write("· 실제 서비스라면 상담 연결을 위해 이름·연락처 같은 개인정보를 받게 됩니다. 이때 수집 목적, 항목, 보관 기간을 알리고 동의를 받아야 합니다.\n"
                      "· 이 화면은 어떤 정보도 서버에 보내거나 저장하지 않습니다. 실제 이름·이메일·전화번호는 입력하지 마세요.\n"
@@ -554,7 +558,7 @@ with top_cust:
         # 3) 상담 요청
         st.markdown("**3. 상담 요청**")
         with st.form("expert_form"):
-            st.caption(f"법인에 전달되는 연락처: {me_corp['email']} · {me_corp['phone']} (위쪽 '내 기업 프로필'에서 고칠 수 있습니다)")
+            st.caption(f"법인에 전달되는 연락처: {me_corp['email']} · {me_corp['phone']}")
             g1, g2 = st.columns(2)
             topic = g1.selectbox("상담 희망 분야", ["세액공제 예상액 검토", "정부지원사업 신청 준비", "둘 다", "기타 (추가로 전할 말에 적어 주세요)"])
             channel = g2.selectbox("희망 상담 방식", chosen["channels"], format_func=lambda x: show_etc([x])[0])
