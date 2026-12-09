@@ -260,7 +260,7 @@ def test_corporation_profile_edit_has_etc_cpa_first_labels_and_persists():
     assert not [m for m in at.multiselect if "지역" in m.label]
     for label in ("전문 분야", "상담 방식", "경험 업종 (비우면 전 업종)"):
         ms = next(m for m in at.multiselect if m.label == label)
-        assert ms.options[-1] == "기타" and any(t.label == f"{label} · 기타 내용 (직접 입력)" for t in at.text_input), label
+        assert ms.options[-1] == "기타" and any(t.key.endswith(f"_{label}_etc") and t.label == "기타" for t in at.text_input), label
     # 전문 분야를 비우면 오류, 저장되지 않음
     next(m for m in at.multiselect if m.label == "전문 분야").set_value([])
     btn(at, "프로필 저장").click().run()
@@ -268,10 +268,10 @@ def test_corporation_profile_edit_has_etc_cpa_first_labels_and_persists():
     # 정상 수정
     next(t for t in at.text_input if t.label.startswith("법인명")).set_value("새빛세무법인(수정)")
     next(r for r in at.radio if r.label == "법인 유형").set_value("기타")
-    next(t for t in at.text_input if t.label == "법인 유형 · 기타 내용 (직접 입력)").set_value("관세법인")
+    next(t for t in at.text_input if t.key.endswith("_kind_etc")).set_value("관세법인")
     next(t for t in at.text_area if t.label == "소개").set_value("수정한 소개입니다.")
     next(m for m in at.multiselect if m.label == "전문 분야").set_value(["rnd_credit"])
-    next(t for t in at.text_input if t.label == "상담 방식 · 기타 내용 (직접 입력)").set_value("채팅")
+    next(t for t in at.text_input if t.key.endswith("_상담 방식_etc")).set_value("채팅")
     btn(at, "프로필 저장").click().run()
     assert not at.exception and any("프로필이 저장되었습니다" in s.value for s in at.success)
     assert "새빛세무법인(수정)" in md(at)                                              # 위쪽 표시 이름도 바뀜
@@ -280,9 +280,9 @@ def test_corporation_profile_edit_has_etc_cpa_first_labels_and_persists():
     assert "auth" not in at.session_state
     login_ui(at, "회계법인/세무법인", "새빛세무법인(수정)")
     assert next(t for t in at.text_area if t.label == "소개").value == "수정한 소개입니다."
-    assert next(t for t in at.text_input if t.label == "상담 방식 · 기타 내용 (직접 입력)").value == "채팅"
+    assert next(t for t in at.text_input if t.key.endswith("_상담 방식_etc")).value == "채팅"
     assert next(r for r in at.radio if r.label == "법인 유형").value == "기타"
-    assert next(t for t in at.text_input if t.label == "법인 유형 · 기타 내용 (직접 입력)").value == "관세법인"
+    assert next(t for t in at.text_input if t.key.endswith("_kind_etc")).value == "관세법인"
 
 
 def test_company_expert_cards_show_corporation_facts_without_region():

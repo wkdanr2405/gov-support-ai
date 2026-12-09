@@ -157,3 +157,14 @@ def test_etc_helpers_roundtrip():
     from src.experts import ETC, join_etc, show_etc, split_etc
     assert join_etc(["화상", ETC], "") == ["화상", "기타"] and join_etc(["화상"], " 우편 ") == ["화상", "기타: 우편"]
     assert split_etc(["화상", "기타: 우편"], ["화상", "전화"]) == (["화상"], "우편") and show_etc(["기타: 우편", "화상"]) == ["기타(우편)", "화상"]
+
+
+def test_expert_location_is_saved_updated_and_seeded():
+    from src.experts.db import approve_expert, list_experts, new_db, register_expert, update_expert
+    db = new_db()
+    assert all(e["location"] for e in list_experts(db))                       # 가상 법인 6곳 모두 소재지가 있다
+    pid = register_expert(db, "가온세무법인", "세무법인", 2021, 7, "소개", ["rnd_credit"], ["화상"], location="부산 해운대구")
+    approve_expert(db, pid)
+    assert next(e for e in list_experts(db) if e["id"] == pid)["location"] == "부산 해운대구"
+    update_expert(db, pid, "가온세무법인", "세무법인", 2021, 7, "소개", ["rnd_credit"], ["화상"], location="서울 마포구")
+    assert next(e for e in list_experts(db) if e["id"] == pid)["location"] == "서울 마포구"

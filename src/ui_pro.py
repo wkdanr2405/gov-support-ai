@@ -9,6 +9,7 @@ from datetime import date
 
 from src.verify import LICENSES, current_mode, virtual_bizno
 
+from src.data_sources.common import SIDO
 from src.experts import CREDIT_NAMES, ETC, INDUSTRY_NAMES, join_etc, show_etc, split_etc
 from src.experts.db import (KINDS, approve_expert, get_company, get_identity, list_companies, list_experts, list_requests, register_company, register_expert,
                             update_company, update_expert, virtual_contact)
@@ -45,7 +46,7 @@ def _etc_multiselect(col, fk: str, label: str, options: list[str], values: list[
     picked, text = split_etc(values, options)
     sel = col.multiselect(label, options + [ETC], default=picked + ([ETC] if (text or ETC in values) else []),
                           format_func=fmt or str, placeholder=placeholder, key=f"{fk}_{label}")
-    etc = col.text_input(f"{label} · 기타 내용 (직접 입력)", value=text, placeholder="목록에 없으면 여기에 적어 주세요", key=f"{fk}_{label}_etc")
+    etc = col.text_input("기타", value=text, placeholder="목록에 없으면 여기에 적어 주세요", key=f"{fk}_{label}_etc")
     return join_etc(sel, etc)
 
 
@@ -53,28 +54,36 @@ def _profile_form(form_key: str, d: dict, submit_label: str, ident_default: str 
     """가입 신청과 프로필 수정이 함께 쓰는 입력 화면(법인 단위). 제출하면 입력값 묶음을, 아니면 None을 돌려준다."""
     fk = form_key
     pn = st.text_input("법인명 (가상)", value=d["name"], placeholder="예: 새빛세무법인", key=f"{fk}_name")
+    loc_sido, _, loc_rest = (d.get("location") or "서울").partition(" ")
+    l1, l2 = st.columns(2)
+    psido = l1.selectbox("소재지 (시·도)", SIDO, index=SIDO.index(loc_sido) if loc_sido in SIDO else 0, key=f"{fk}_sido")
+    psigungu = l2.text_input("소재지 (시·군·구)", value=loc_rest, placeholder="예: 강남구", key=f"{fk}_sigungu")
     r1, r2, r3 = st.columns(3)
     kind_pick = d["kind"] if d["kind"] in KINDS else ETC
     kind_text = d["kind"].split(":", 1)[1].strip() if d["kind"].startswith(ETC + ":") else ""
     pkind = r1.radio("법인 유형", KINDS, index=KINDS.index(kind_pick), horizontal=True, key=f"{fk}_kind")
-    pkind_etc = r1.text_input("법인 유형 · 기타 내용 (직접 입력)", value=kind_text, placeholder="기타를 고른 경우 적어 주세요", key=f"{fk}_kind_etc")
+    pkind_etc = r1.text_input("기타", value=kind_text, placeholder="기타를 고른 경우 적어 주세요", key=f"{fk}_kind_etc")
     pfounded = r2.number_input("설립 연도", min_value=1950, max_value=date.today().year, value=int(d["founded"]), step=1, key=f"{fk}_founded")
     pstaff = r3.number_input("소속 전문 인력 수 (공인회계사·세무사 합계, 명)", min_value=1, max_value=5000, value=int(d["staff"]), step=1, key=f"{fk}_staff")
-    pspec = _etc_multiselect(st, fk, "전문 분야", list(CREDIT_NAMES), d["specialties"], fmt=lambda x: CREDIT_NAMES.get(x, x))
-    pch = _etc_multiselect(st, fk, "상담 방식", CHANNELS[:-1], d["channels"])
-    pind = _etc_multiselect(st, fk, "경험 업종 (비우면 전 업종)", list(INDUSTRY_NAMES), d["industries"], fmt=lambda x: INDUSTRY_NAMES.get(x, x))
+    with st.container(border=True):
+        pspec = _etc_multiselect(st, fk, "전문 분야", list(CREDIT_NAMES), d["specialties"], fmt=lambda x: CREDIT_NAMES.get(x, x))
+    with st.container(border=True):
+        pch = _etc_multiselect(st, fk, "상담 방식", CHANNELS[:-1], d["channels"])
+    with st.container(border=True):
+        pind = _etc_multiselect(st, fk, "경험 업종 (비우면 전 업종)", list(INDUSTRY_NAMES), d["industries"], fmt=lambda x: INDUSTRY_NAMES.get(x, x))
     pintro = st.text_area("소개", value=d["intro"], height=80, placeholder="주로 맡는 업무를 한두 문장으로 적어 주세요", key=f"{fk}_intro")
     ident = _ident_inputs(fk, "expert", ident_default) if ident_default else None
     if not st.button(submit_label, key=f"{fk}_submit"):
         return None
     kind = f"{ETC}: {pkind_etc.strip()}" if pkind == ETC and pkind_etc.strip() else pkind
-    got = dict(name=pn, kind=kind, founded=int(pfounded), staff=int(pstaff), intro=pintro, specialties=pspec, channels=pch, industries=pind)
+    got = dict(name=pn, kind=kind, founded=int(pfounded), staff=int(pstaff), intro=pintro, specialties=pspec, channels=pch, industries=pind,
+               location=f"{psido} {psigungu.strip()}".strip())
     if ident is not None:
         got["ident"] = ident
     return got
 
 
-BLANK_PROFILE = dict(name="", kind="회계법인", founded=2020, staff=5, intro="", specialties=[], channels=[], industries=[])
+BLANK_PROFILE = dict(name="", kind="회계법인", founded=2020, staff=5, intro="", specialties=[], channels=[], industries=[], location="서울")
 
 
 def _company_form(fk: str, d: dict, submit_label: str, ident_default: str | None = None) -> dict | None:
@@ -237,6 +246,6 @@ def render_admin_home(edb) -> None:
                  hide_index=True, use_container_width=True)
     st.markdown("##### 승인된 회계법인/세무법인")
     st.caption(f"{len(firms)}곳 · 가상 시연 데이터 {n_seed(firms)}곳 (Claude가 시연용으로 만든 법인) · 회원가입 후 승인 {len(firms) - n_seed(firms)}곳")
-    st.dataframe([{"구분": ORIGIN_LABEL[f["origin"]], "법인명": f["name"], "유형": f["kind"], "설립 연도": f["founded"], "전문 인력(명)": f["staff"],
+    st.dataframe([{"구분": ORIGIN_LABEL[f["origin"]], "법인명": f["name"], "유형": f["kind"], "소재지": f["location"], "설립 연도": f["founded"], "전문 인력(명)": f["staff"],
                    "전문 분야": ", ".join(CREDIT_NAMES.get(x, x) for x in show_etc(f["specialties"]))} for f in firms],
                  hide_index=True, use_container_width=True)

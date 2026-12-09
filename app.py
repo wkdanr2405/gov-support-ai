@@ -528,6 +528,8 @@ with top_cust:
             with col, st.container(border=True):
                 st.markdown(f"**{e_['name']}**")
                 st.caption(f"{e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년")
+                if e_["location"]:
+                    st.caption(f"소재지: {e_['location']}")
                 st.write(e_["intro"])
                 st.caption("상담 방식: " + " · ".join(show_etc(e_["channels"])))
                 st.markdown(f'<span class="{"ok" if e_["reasons"] else "na"}">' +
@@ -537,6 +539,7 @@ with top_cust:
             with st.expander(f"나머지 법인 {len(experts) - 3}곳 보기"):
                 for e_ in experts[3:]:
                     st.markdown(f"**{e_['name']}** · {e_['kind']} · 전문 인력 {e_['staff']}명 · 업력 {e_['years']}년  \n"
+                                + (f"소재지: {e_['location']}  \n" if e_["location"] else "") +
                                 f"{e_['intro']}  \n"
                                 f"<span class=\"{'ok' if e_['reasons'] else 'na'}\">" +
                                 ("● 추천 이유: " + e_["reason_line"] if e_["reasons"] else "○ 이번 결과와 겹치는 항목 없음") + "</span>",

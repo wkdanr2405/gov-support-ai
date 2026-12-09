@@ -1,9 +1,10 @@
 # 상담 연결 화면에 보이는 회계·세무법인 후보. 시연을 위해 지어낸 가상의 법인명이며 실제 법인과 무관하다.
 # (화면 맨 위에 "모두 가상의 정보"라는 문장 한 줄을 표시한다.)
 # kind: 법인 유형(회계법인·세무법인·기타) / founded: 설립 연도 / staff: 소속 공인회계사·세무사 등 전문 인력 수 / industries: 경험 업종의 한국표준산업분류 대분류 코드(비우면 전 업종)
-# specialties: 공제·감면 id (src/tax_engine/registry.py)와 gov_support(정부지원사업 신청 준비)
+# location: 법인 소재지(시·도 + 시·군·구, 가상) / specialties: 공제·감면 id (src/tax_engine/registry.py)와 gov_support(정부지원사업 신청 준비)
 experts:
   - id: exp-1
+    location: "서울 강남구"
     name: "새빛세무법인"
     kind: "세무법인"
     founded: 2012
@@ -13,6 +14,7 @@ experts:
     industries: ["C", "J"]
     intro: "연구·인력개발비 명세서와 통합고용 공제 검토를 주로 맡아 온 세무법인입니다. 기술 기반 중소기업 법인세 조정이 전문입니다."
   - id: exp-2
+    location: "경기 성남시"
     name: "다온세무법인"
     kind: "세무법인"
     founded: 2016
@@ -22,6 +24,7 @@ experts:
     industries: ["C", "F", "G"]
     intro: "창업중소기업 감면과 중소기업 특별세액감면, 재해손실 공제 검토 경험이 많은 세무법인입니다."
   - id: exp-3
+    location: "서울 영등포구"
     name: "푸른회계법인"
     kind: "회계법인"
     founded: 2014
@@ -31,6 +34,7 @@ experts:
     industries: []
     intro: "정부지원사업 신청 준비와 재무 자료 정리, 고용 관련 공제 검토를 함께 보는 회계법인입니다."
   - id: exp-4
+    location: "부산 해운대구"
     name: "한결세무법인"
     kind: "세무법인"
     founded: 2018
@@ -40,6 +44,7 @@ experts:
     industries: ["C"]
     intro: "부산·경남 제조업체의 연구개발비 공제와 창업·중소기업 감면 검토를 오래 맡아 온 세무법인입니다. 공장 방문 상담도 가능합니다."
   - id: exp-5
+    location: "대전 서구"
     name: "바른회계법인"
     kind: "회계법인"
     founded: 2015
@@ -49,6 +54,7 @@ experts:
     industries: ["J", "M"]
     intro: "소프트웨어·플랫폼 기업의 R&D 과제 정산과 정부지원사업 신청 서류 준비를 함께 보는 회계법인입니다."
   - id: exp-6
+    location: "광주 북구"
     name: "이음세무법인"
     kind: "세무법인"
     founded: 2020

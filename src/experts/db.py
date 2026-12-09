@@ -18,7 +18,7 @@ LISTS = ("specialties", "channels", "industries")
 KINDS = ["회계법인", "세무법인", "기타"]
 SCHEMA = """
 CREATE TABLE experts (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, founded INTEGER NOT NULL, staff INTEGER NOT NULL,
-                      intro TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', seq INTEGER NOT NULL, origin TEXT NOT NULL DEFAULT 'signup');
+                      intro TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', seq INTEGER NOT NULL, origin TEXT NOT NULL DEFAULT 'signup', location TEXT NOT NULL DEFAULT '');
 CREATE TABLE corporations (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, seq INTEGER NOT NULL, origin TEXT NOT NULL DEFAULT 'signup');
 CREATE TABLE expert_items (expert_id TEXT NOT NULL REFERENCES experts(id), kind TEXT NOT NULL, value TEXT NOT NULL);
 CREATE TABLE identities (owner_id TEXT PRIMARY KEY, role TEXT NOT NULL, mode TEXT NOT NULL, bizno_masked TEXT NOT NULL, rep_name TEXT NOT NULL,
@@ -31,8 +31,8 @@ CREATE TABLE requests (receipt TEXT PRIMARY KEY, expert_id TEXT NOT NULL REFEREN
 
 def _insert(conn: sqlite3.Connection, e: dict, status: str, origin: str = "signup") -> None:
     seq = conn.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM experts").fetchone()[0]
-    conn.execute("INSERT INTO experts VALUES (?,?,?,?,?,?,?,?,?)",
-                 (e["id"], e["name"], e["kind"], int(e["founded"]), int(e["staff"]), e["intro"], status, seq, origin))
+    conn.execute("INSERT INTO experts (id, name, kind, founded, staff, intro, status, seq, origin, location) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                 (e["id"], e["name"], e["kind"], int(e["founded"]), int(e["staff"]), e["intro"], status, seq, origin, e.get("location", "")))
     conn.executemany("INSERT INTO expert_items VALUES (?,?,?)",
                      [(e["id"], k, v) for k in LISTS for v in e.get(k, [])])
 
@@ -83,11 +83,11 @@ def shared_db() -> sqlite3.Connection:
 
 
 def list_experts(conn: sqlite3.Connection, status: str | None = "approved") -> list[dict]:
-    q = "SELECT id, name, kind, founded, staff, intro, status, origin FROM experts" + (" WHERE status = ?" if status else "") + " ORDER BY seq"
+    q = "SELECT id, name, kind, founded, staff, intro, status, origin, location FROM experts" + (" WHERE status = ?" if status else "") + " ORDER BY seq"
     rows = conn.execute(q, (status,) if status else ()).fetchall()
     out = []
-    for id_, name, kind, founded, staff, intro, st_, origin in rows:
-        e = dict(id=id_, name=name, kind=kind, founded=founded, staff=staff, years=max(0, date.today().year - founded), intro=intro, status=st_, origin=origin)
+    for id_, name, kind, founded, staff, intro, st_, origin, location in rows:
+        e = dict(id=id_, name=name, kind=kind, founded=founded, staff=staff, years=max(0, date.today().year - founded), intro=intro, status=st_, origin=origin, location=location)
         for k in LISTS:
             e[k] = [r[0] for r in conn.execute("SELECT value FROM expert_items WHERE expert_id = ? AND kind = ? ORDER BY rowid", (id_, k))]
         out.append(e)
@@ -111,7 +111,7 @@ def _validate(name: str, founded: int, staff: int, intro: str, specialties: list
 
 
 def register_expert(conn: sqlite3.Connection, name: str, kind: str, founded: int, staff: int, intro: str,
-                    specialties: list[str], channels: list[str], industries: list[str] | None = None, ident: dict | None = None) -> str:
+                    specialties: list[str], channels: list[str], industries: list[str] | None = None, ident: dict | None = None, location: str = "") -> str:
     """법인 등록 신청(승인 대기). 필수 항목이 비어 있거나 신원 입력(ident)이 틀리면 ValueError."""
     _validate(name, founded, staff, intro, specialties, channels)
     rec = _check_ident("expert", ident)
@@ -120,7 +120,7 @@ def register_expert(conn: sqlite3.Connection, name: str, kind: str, founded: int
     n = conn.execute("SELECT COUNT(*) FROM experts").fetchone()[0] + 1
     id_ = f"exp-{n}"
     _insert(conn, dict(id=id_, name=name.strip(), kind=kind, founded=founded, staff=staff, intro=intro.strip(),
-                       specialties=specialties, channels=channels, industries=industries or []), "pending")
+                       specialties=specialties, channels=channels, industries=industries or [], location=location.strip()), "pending")
     if rec:
         save_identity(conn, id_, "expert", rec)
     conn.commit()
@@ -128,13 +128,13 @@ def register_expert(conn: sqlite3.Connection, name: str, kind: str, founded: int
 
 
 def update_expert(conn: sqlite3.Connection, expert_id: str, name: str, kind: str, founded: int, staff: int, intro: str,
-                  specialties: list[str], channels: list[str], industries: list[str] | None = None) -> None:
+                  specialties: list[str], channels: list[str], industries: list[str] | None = None, location: str = "") -> None:
     """승인된 법인이 자기 프로필을 고친다. 같은 검증을 하고, 승인 상태와 받은 상담 요청은 그대로 둔다."""
     _validate(name, founded, staff, intro, specialties, channels)
     if _name_taken(conn, "experts", name, expert_id):
         raise ValueError("이미 쓰고 있는 법인명입니다. 계정은 법인명으로 구분하므로 다른 이름을 입력해 주세요.")
-    cur = conn.execute("UPDATE experts SET name = ?, kind = ?, founded = ?, staff = ?, intro = ? WHERE id = ? AND status = 'approved'",
-                       (name.strip(), kind, int(founded), int(staff), intro.strip(), expert_id))
+    cur = conn.execute("UPDATE experts SET name = ?, kind = ?, founded = ?, staff = ?, intro = ?, location = ? WHERE id = ? AND status = 'approved'",
+                       (name.strip(), kind, int(founded), int(staff), intro.strip(), location.strip(), expert_id))
     if cur.rowcount != 1:
         raise ValueError("프로필을 고칠 수 있는 법인 계정이 아닙니다.")
     conn.execute("DELETE FROM expert_items WHERE expert_id = ?", (expert_id,))
